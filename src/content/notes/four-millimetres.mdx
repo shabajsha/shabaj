@@ -1,0 +1,29 @@
+ConceptGraphs is a well-known pipeline for building open-vocabulary 3D maps from RGB-D video. I used it as a baseline on cluttered tabletop scenes, and its numbers were oddly bad in a very specific way: decent recall, poor precision, and almost no detections that cleared a strict overlap threshold.
+
+## Where the ceiling came from
+
+Before fitting bounding boxes, ConceptGraphs adds a small random jitter to every point, with σ = 4 mm. The reason is sensible: a perfectly flat surface gives a degenerate point set, and box fitting can fail on it. A few millimetres of noise prevents that.
+
+At room scale this costs nothing: 4 mm is around 0.4% of an object.
+
+A tabletop is different. At that scale, 4 mm is about 80% of an evaluation voxel. Every reconstructed surface gets smeared into its neighbouring voxels, and the overlap with ground truth drops for reasons that have nothing to do with segmentation quality. Even a perfect segmentation could not score above 0.46 3D IoU.
+
+## What changed without it
+
+Setting σ = 0 and re-running on 500 GraspClutter6D scenes:
+
+| Metric | σ = 4 mm | σ = 0 |
+| --- | --- | --- |
+| 3D IoU | 0.324 | 0.386 |
+| Precision | 0.391 | 0.772 |
+| Recall | 0.608 | 0.394 |
+| F1 | 0.458 | 0.503 |
+| AP@50 | 0.037 | 0.366 |
+
+It isn't a free win. Precision nearly doubles but recall falls, so the net F1 gain is about 10% here and 23% on HouseCat6D.
+
+## What I took from it
+
+Defaults encode the scale someone else was working at. Before comparing against a baseline, it is worth reading the preprocessing as carefully as the method.
+
+{/* DRAFT: rewrite in your own voice before publishing. */}
